@@ -2,8 +2,6 @@ import type { Timestamp } from "./common.js";
 
 /** What a machine has reported about its work, as `GET /v1/machines` and the machine's other records carry it. The counts are in whatever the caller counts, such as files or tests. */
 export interface MachineProgress {
-	/** What the work is doing now, in the caller's words; null when none is given, and always null for a machine of a fleet, whose fleet holds the stage. */
-	readonly stage: string | null;
 	/** The amount of work the machine has done, or null when it reports none. */
 	readonly progress: number | null;
 	/** The total amount of work the machine has, or null when it reports none. */

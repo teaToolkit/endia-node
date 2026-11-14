@@ -19,7 +19,7 @@ export { StatsClient, type StatsOptions } from "./groups/stats.js";
 export { SystemClient } from "./groups/system.js";
 export { VolumesClient } from "./groups/volumes.js";
 export { MaxPurposeDetailBytes } from "./purposes.js";
-export type { UpdateOptions } from "./updates.js";
+export type { FleetUpdateOptions, MachineUpdateOptions } from "./updates.js";
 export { ExecSession } from "./exec/exec-session.js";
 export type { ComposeModel, ComposeService } from "./contract/compose.js";
 

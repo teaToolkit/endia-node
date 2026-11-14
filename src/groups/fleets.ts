@@ -9,7 +9,7 @@ import type { FleetPurpose } from "../contract/purposes.js";
 import { MachineFailedError } from "../errors.js";
 import { purposeBody, type PurposeBody } from "../purposes.js";
 import { Routes } from "../routes.js";
-import { updateBody, type UpdateOptions } from "../updates.js";
+import { updateBody, type FleetUpdateOptions } from "../updates.js";
 import { jsonBody, tarBody, type ApiConnection, type RequestBody } from "../transport/api-connection.js";
 import { QueryText } from "../transport/query-text.js";
 import { addLogOptions, type LogOptions } from "./machines.js";
@@ -208,7 +208,7 @@ export class FleetsClient {
 	 * @throws EastIndiaApiError with `INVALID_REQUEST` for a value the service refuses, or `PROGRESS_CONFLICT` when the workload would be held
 	 * on the fleet and on its machines at once; `error.error.details.workloadOn` then names where it is held, `fleet` or `machines`.
 	 */
-	async update(name: string, options: UpdateOptions): Promise<FleetSummary> {
+	async update(name: string, options: FleetUpdateOptions): Promise<FleetSummary> {
 		const body = updateBody(options);
 		return await this.connection.change({ method: "POST", path: Routes.fleetUpdate(name), body: jsonBody(body), signal: options.signal });
 	}

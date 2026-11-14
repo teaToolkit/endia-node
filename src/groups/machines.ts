@@ -3,7 +3,7 @@ import type { MachineDetail, MachineLogLine, MachineRestartResult, MachineSummar
 import type { Operation } from "../contract/operations.js";
 import type { MachinePurpose } from "../contract/purposes.js";
 import { Routes } from "../routes.js";
-import { updateBody, type UpdateOptions } from "../updates.js";
+import { updateBody, type MachineUpdateOptions } from "../updates.js";
 import { jsonBody, type ApiConnection } from "../transport/api-connection.js";
 import { QueryText } from "../transport/query-text.js";
 import type { OperationHandle, OperationsClient } from "./operations.js";
@@ -88,14 +88,13 @@ export class MachinesClient {
 	 * machine to its fleet's.
 	 *
 	 * @param name - The machine name or a unique prefix of its ID.
-	 * @param options - What to change; at least one of `purpose`, `stage`, `workload` and `progress`. A machine of a fleet takes no
-	 * `stage`; its fleet holds it. A `workload` is accepted only in the same request as a `progress`.
+	 * @param options - What to change; at least one of `purpose`, `workload` and `progress`. A machine takes no `stage`; its fleet holds it. A `workload` is accepted only in the same request as a `progress`.
 	 * @returns The machine as `list` gives it.
 	 * @throws Error as `updateBody` describes. Nothing is sent then.
 	 * @throws EastIndiaApiError with `INVALID_REQUEST` for a value the service refuses, or `PROGRESS_CONFLICT` when the workload would be held
 	 * on the machine's fleet and on its machines at once; `error.error.details.workloadOn` then names where it is held, `fleet` or `machines`.
 	 */
-	async update(name: string, options: UpdateOptions): Promise<MachineSummary> {
+	async update(name: string, options: MachineUpdateOptions): Promise<MachineSummary> {
 		const body = updateBody(options);
 		return await this.connection.change({ method: "POST", path: Routes.machineUpdate(name), body: jsonBody(body), signal: options.signal });
 	}

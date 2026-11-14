@@ -46,7 +46,7 @@ describe("update and progress", () => {
 	});
 
 	it("machinesUpdate_ProgressAndWorkload_PostsThemAndGivesTheMachineSummary", async () => {
-		const progress = { stage: null, progress: 3, workload: 10, updated };
+		const progress = { progress: 3, workload: 10, updated };
 		service.json("POST", "/v1/machines/nightly-worker-1/update", 200, machineSummary(progress));
 
 		const summary = await client.machines.update("nightly-worker-1", { progress: 3, workload: 10 });
@@ -55,12 +55,20 @@ describe("update and progress", () => {
 		assert.deepEqual(summary.progress, progress);
 	});
 
-	it("update_EmptyPurposeEmptyStageAndMinusOneCounts_AreSentAsNullEmptyAndMinusOne", async () => {
+	it("update_EmptyPurposeAndMinusOneCounts_AreSentAsNullAndMinusOne", async () => {
 		service.json("POST", "/v1/machines/solo/update", 200, machineSummary(null));
 
-		await client.machines.update("solo", { purpose: "", stage: "", progress: -1, workload: -1 });
+		await client.machines.update("solo", { purpose: "", progress: -1, workload: -1 });
 
-		assert.deepEqual(JSON.parse(onlyRequest().body.toString("utf8")), { purpose: null, stage: "", progress: -1, workload: -1 });
+		assert.deepEqual(JSON.parse(onlyRequest().body.toString("utf8")), { purpose: null, progress: -1, workload: -1 });
+	});
+
+	it("fleetsUpdate_EmptyStage_IsSentAsAnEmptyString", async () => {
+		service.json("POST", "/v1/fleets/nightly/update", 200, fleetSummary);
+
+		await client.fleets.update("nightly", { stage: "" });
+
+		assert.deepEqual(JSON.parse(onlyRequest().body.toString("utf8")), { stage: "" });
 	});
 
 	it("update_ZeroAndOmittedOptions_ZeroIsSentAndOmittedIsNot", async () => {
@@ -93,8 +101,8 @@ describe("update and progress", () => {
 		assert.deepEqual(listed.map((fleet) => fleet.progress), [null, progressOnly, onFleet, onMachines]);
 	});
 
-	it("list_MachineProgress_IsCarriedWithAndWithoutAStage", async () => {
-		const own: MachineProgress = { stage: "Warm cache", progress: null, workload: null, updated };
+	it("list_MachineProgress_IsCarriedWithAndWithoutCounts", async () => {
+		const own: MachineProgress = { progress: null, workload: null, updated };
 		service.json("GET", "/v1/machines", 200, [machineSummary(null), machineSummary(own)]);
 
 		const [none, stated] = await client.machines.list();
@@ -104,7 +112,7 @@ describe("update and progress", () => {
 	});
 
 	it("purposeOfAMachine_CarriesItsProgress", async () => {
-		const own: MachineProgress = { stage: null, progress: 2, workload: 5, updated };
+		const own: MachineProgress = { progress: 2, workload: 5, updated };
 		service.json("GET", "/v1/machines/lab-1/purpose", 200, { purpose: null, progress: own, history: [], effective: null, purposeSource: null });
 
 		assert.deepEqual((await client.machines.purpose("lab-1")).progress, own);
@@ -126,10 +134,11 @@ describe("update and progress", () => {
 		});
 	});
 
-	it("update_StageOnAMachineOfAFleet_ThrowsInvalidRequestNamingTheStageField", async () => {
+	it("machinesUpdate_StageFromAnUntypedCaller_ThrowsInvalidRequestNamingTheStageField", async () => {
 		service.json("POST", "/v1/machines/nightly-worker-1/update", 400, { code: "INVALID_REQUEST", message: "The fleet's stage covers its machines.", fieldPath: "stage", details: null });
+		const options = { stage: "Run tests" } as Parameters<typeof client.machines.update>[1];
 
-		await assert.rejects(client.machines.update("nightly-worker-1", { stage: "Run tests" }), (error: unknown) => {
+		await assert.rejects(client.machines.update("nightly-worker-1", options), (error: unknown) => {
 			assert.ok(error instanceof EastIndiaApiError);
 			assert.equal(error.code, "INVALID_REQUEST");
 			assert.equal(error.fieldPath, "stage");
