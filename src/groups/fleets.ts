@@ -5,10 +5,11 @@ import type { ComposeModel } from "../contract/compose.js";
 import type { FleetDetail, FleetDownResult, FleetDryRun, FleetMachinesResult, FleetSummary, FleetUpResult } from "../contract/fleets.js";
 import type { MachineLogLine, MachineSummary } from "../contract/machines.js";
 import type { Operation } from "../contract/operations.js";
-import type { FleetPurpose, FleetPurposeResult } from "../contract/purposes.js";
+import type { FleetPurpose } from "../contract/purposes.js";
 import { MachineFailedError } from "../errors.js";
 import { purposeBody, type PurposeBody } from "../purposes.js";
 import { Routes } from "../routes.js";
+import { updateBody, type UpdateOptions } from "../updates.js";
 import { jsonBody, tarBody, type ApiConnection, type RequestBody } from "../transport/api-connection.js";
 import { QueryText } from "../transport/query-text.js";
 import { addLogOptions, type LogOptions } from "./machines.js";
@@ -69,7 +70,7 @@ export interface FleetServicesOptions {
 }
 
 /**
- * The fleet routes, which bring a Compose project up and down as `docker compose` does, and read, set and clear a fleet's purpose. The client does not read Compose files: `up`
+ * The fleet routes, which bring a Compose project up and down as `docker compose` does, read a fleet's purpose, and change a running fleet's purpose and progress. The client does not read Compose files: `up`
  * takes the resolved model, as `endia compose config --format json` prints it, and packs it with the build contexts and bind mount
  * sources it names into the archive the service expects. The service changes a fleet in the background, so every method that changes
  * one returns a handle that follows that work and gives its result.
@@ -196,28 +197,20 @@ export class FleetsClient {
 	}
 
 	/**
-	 * Replaces a fleet's whole purpose, which its machines without a purpose of their own have: `endia purpose set`.
+	 * Changes a running fleet: `endia update`. It replaces or clears the fleet's purpose and reports the progress of its work, in one
+	 * request; a value left out stays as it is.
 	 *
 	 * @param name - The fleet's name.
-	 * @param title - What the fleet is being used for, in one line of 1 to 200 characters.
-	 * @param options - `detail` is Markdown notes of at most 65536 bytes in UTF-8; without it the detail stored before is cleared.
-	 * @returns The purpose now stored.
-	 * @throws Error when the title has a line break or the detail is too long. Nothing is sent then.
+	 * @param options - What to change; at least one of `purpose`, `stage`, `workload` and `progress`. A fleet takes only -1 as
+	 * `progress`; its machines carry the counts.
+	 * @returns The fleet as `list` gives it.
+	 * @throws Error as `updateBody` describes. Nothing is sent then.
+	 * @throws EastIndiaApiError with `INVALID_REQUEST` for a value the service refuses, or `PROGRESS_CONFLICT` when the workload would be held
+	 * on the fleet and on its machines at once; `error.error.details.workloadOn` then names where it is held, `fleet` or `machines`.
 	 */
-	async setPurpose(name: string, title: string, options: { readonly detail?: string; readonly signal?: AbortSignal } = {}): Promise<FleetPurposeResult> {
-		const body = purposeBody(title, options.detail);
-		return await this.connection.change({ method: "PUT", path: Routes.fleetPurpose(name), body: jsonBody(body), signal: options.signal });
-	}
-
-	/**
-	 * Removes a fleet's purpose: `endia purpose clear`. Clearing a fleet without a purpose changes nothing.
-	 *
-	 * @param name - The fleet's name.
-	 * @param signal - Cancels the request.
-	 * @returns The purpose now stored, which is null.
-	 */
-	clearPurpose(name: string, signal?: AbortSignal): Promise<FleetPurposeResult> {
-		return this.connection.change({ method: "DELETE", path: Routes.fleetPurpose(name), signal });
+	async update(name: string, options: UpdateOptions): Promise<FleetSummary> {
+		const body = updateBody(options);
+		return await this.connection.change({ method: "POST", path: Routes.fleetUpdate(name), body: jsonBody(body), signal: options.signal });
 	}
 
 	/**

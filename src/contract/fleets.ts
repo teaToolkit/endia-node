@@ -1,5 +1,6 @@
 import type { Timestamp } from "./common.js";
 import type { MachineSummary } from "./machines.js";
+import type { FleetProgress } from "./progress.js";
 import type { PurposeDetail, PurposeSummary } from "./purposes.js";
 
 /** One planned action in a dry run: what would be done, to what, and why. */
@@ -34,6 +35,8 @@ export interface FleetDetail {
 	readonly updated: Timestamp;
 	/** What the fleet is being used for, in full, or null when it has no purpose. Each machine without a purpose of its own has it. */
 	readonly purpose: PurposeDetail | null;
+	/** How far the fleet's work has got, or null when nothing is reported. */
+	readonly progress: FleetProgress | null;
 }
 
 /** What `compose down` removed, as its operation's result, with the warnings for the caller. */
@@ -98,6 +101,8 @@ export interface FleetSummary {
 	readonly configFiles: readonly string[];
 	/** What the fleet is being used for, or null when it has no purpose. */
 	readonly purpose: PurposeSummary | null;
+	/** How far the fleet's work has got, or null when nothing is reported. */
+	readonly progress: FleetProgress | null;
 }
 
 /** What `compose up` did, as its operation's result: each machine, network and volume of the fleet with what was done to it, and the warnings for the caller. */

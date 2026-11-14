@@ -33,6 +33,7 @@ export const Routes = {
 	fleetStart: (name: string) => `${Routes.fleet(name)}/start`,
 	fleetRestart: (name: string) => `${Routes.fleet(name)}/restart`,
 	fleetPurpose: (name: string) => `${Routes.fleet(name)}/purpose`,
+	fleetUpdate: (name: string) => `${Routes.fleet(name)}/update`,
 
 	machine: (name: string) => `/v1/machines/${encodeURIComponent(name)}`,
 	machineStart: (name: string) => `${Routes.machine(name)}/start`,
@@ -40,6 +41,7 @@ export const Routes = {
 	machineRestart: (name: string) => `${Routes.machine(name)}/restart`,
 	machineLogs: (name: string) => `${Routes.machine(name)}/logs`,
 	machinePurpose: (name: string) => `${Routes.machine(name)}/purpose`,
+	machineUpdate: (name: string) => `${Routes.machine(name)}/update`,
 	machineStats: (name: string) => `${Routes.machine(name)}/stats`,
 	machineExec: (name: string) => `${Routes.machine(name)}/exec`,
 	machineArchive: (name: string, path: string) => `${Routes.machine(name)}/archive?path=${encodeURIComponent(path)}`,

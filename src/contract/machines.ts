@@ -1,4 +1,5 @@
 import type { ApiError, Timestamp } from "./common.js";
+import type { MachineProgress } from "./progress.js";
 import type { PurposeDetail, PurposeSource, PurposeSummary } from "./purposes.js";
 
 /** One machine as `endia ps` and `endia compose ps` list it: what it is, which fleet and service it belongs to, what it runs, and its state, readiness and health as Hyper-V and its record give them now. */
@@ -37,6 +38,8 @@ export interface MachineSummary {
 	readonly purpose: PurposeSummary | null;
 	/** Where `purpose` comes from, or null when there is none. */
 	readonly purposeSource: PurposeSource | null;
+	/** What the machine has reported about its work, or null when nothing is reported. */
+	readonly progress: MachineProgress | null;
 }
 
 /** One port of a machine published on the host: a program on the host that connects to `HostIp` and `Published` reaches `Target` inside the machine. */
@@ -119,6 +122,8 @@ export interface MachineDetail {
 	readonly purpose: PurposeDetail | null;
 	/** Where `purpose` comes from, or null when there is none. */
 	readonly purposeSource: PurposeSource | null;
+	/** What the machine has reported about its work, or null when nothing is reported. */
+	readonly progress: MachineProgress | null;
 }
 
 /** One network card of a machine: the network and switch it is on, and the addresses it was given. */

@@ -19,6 +19,7 @@ export { StatsClient, type StatsOptions } from "./groups/stats.js";
 export { SystemClient } from "./groups/system.js";
 export { VolumesClient } from "./groups/volumes.js";
 export { MaxPurposeDetailBytes } from "./purposes.js";
+export type { UpdateOptions } from "./updates.js";
 export { ExecSession } from "./exec/exec-session.js";
 export type { ComposeModel, ComposeService } from "./contract/compose.js";
 
@@ -33,6 +34,7 @@ export type * from "./contract/images.js";
 export type * from "./contract/machines.js";
 export type * from "./contract/operations.js";
 export type * from "./contract/processes.js";
+export type * from "./contract/progress.js";
 export type * from "./contract/purposes.js";
 export type * from "./contract/space.js";
 export type * from "./contract/stats.js";

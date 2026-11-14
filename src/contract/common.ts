@@ -8,13 +8,13 @@ export type Timestamp = string;
 
 /** The JSON form of one refusal or one failed operation. */
 export interface ApiError {
-	/** One of the API's error codes, such as `NOT_FOUND`, `TIMEOUT` or `BUILD_FAILED`. */
+	/** One of the API's error codes, such as `NOT_FOUND`, `TIMEOUT`, `BUILD_FAILED` or `PROGRESS_CONFLICT`. */
 	readonly code: string;
 	/** What was expected and what was found, in one or two sentences. */
 	readonly message: string;
 	/** The field at fault: a request member, a Compose path or a recipe position; null when no one field is at fault. */
 	readonly fieldPath?: string | null;
-	/** The code's own data, such as `candidates` for an ambiguous prefix; null when the code carries none. */
+	/** The code's own data, such as `candidates` for an ambiguous prefix or `workloadOn` (`fleet` or `machines`) for `PROGRESS_CONFLICT`; null when the code carries none. */
 	readonly details?: Readonly<Record<string, unknown>> | null;
 }
 

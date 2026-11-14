@@ -36,13 +36,14 @@ function machine(service: string, extra: Partial<MachineSummary> = {}): MachineS
 		ports: [],
 		purpose: null,
 		purposeSource: null,
+		progress: null,
 		...extra,
 	};
 }
 
 /** The fleet with its machines, as `compose ps` reads it. */
 function fleet(...machines: MachineSummary[]): FleetDetail {
-	return { name: fleetName, configFiles: [], projectDirectory: "/lab", model, networks: [], volumes: [], machines, created: "2026-11-04T09:00:00.0000000Z", updated: "2026-11-04T09:00:00.0000000Z", purpose: null };
+	return { name: fleetName, configFiles: [], projectDirectory: "/lab", model, networks: [], volumes: [], machines, created: "2026-11-04T09:00:00.0000000Z", updated: "2026-11-04T09:00:00.0000000Z", purpose: null, progress: null };
 }
 
 describe("waiting for a fleet", () => {

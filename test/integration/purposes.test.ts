@@ -8,6 +8,7 @@ import { FakeService, type ReceivedRequest } from "../support/fake-service.js";
 const fleetName = "sdk-node-lab";
 const model = { name: fleetName, services: { lab: { image: "eastindia/development:latest" } } };
 const stored: PurposeDetail = { title: "Nightly UI run", detail: "# Notes", setBy: "client", set: "2026-11-04T09:00:00.1234567Z" };
+const fleetSummary = { name: "lab", status: "running(1)", configFiles: [], purpose: null, progress: null };
 const operation = { id: "0f3c9a1d2b4e4f6a8c7d5e3b1a9f2c4d", kind: "fleet.up", target: fleetName, state: "queued", step: null, created: "2026-11-04T09:00:00.0000000Z", caller: "sdk-node", result: null, error: null };
 
 /** The files of a tar archive held in memory, each by its name with its text. */
@@ -77,40 +78,29 @@ describe("purposes", () => {
 		assert.deepEqual(Object.keys(await filesOf(only("PUT", `/v1/fleets/${fleetName}`).body)), ["compose.json"]);
 	});
 
-	it("setPurpose_OnAMachine_PutsTitleAndDetailAndGivesTheStoredPurpose", async () => {
-		service.json("PUT", "/v1/machines/lab-1/purpose", 200, { purpose: stored, effective: stored, purposeSource: "machine" });
-
-		const result = await client.machines.setPurpose("lab-1", "Nightly UI run", { detail: "# Notes" });
-
-		assert.deepEqual(JSON.parse(only("PUT", "/v1/machines/lab-1/purpose").body.toString("utf8")), { title: "Nightly UI run", detail: "# Notes" });
-		assert.equal(result.purpose?.setBy, "client");
-		assert.equal(result.purposeSource, "machine");
-	});
-
-	it("clearPurpose_OnAFleet_DeletesItAndGivesNoPurpose", async () => {
-		service.json("DELETE", `/v1/fleets/${fleetName}/purpose`, 200, { purpose: null });
-
-		const result = await client.fleets.clearPurpose(fleetName);
-
-		assert.equal(result.purpose, null);
-		only("DELETE", `/v1/fleets/${fleetName}/purpose`);
-	});
-
 	it("purpose_OnAFleet_GivesThePurposeAndItsHistory", async () => {
 		const history = [
 			{ time: "2026-11-04T09:00:00.0000000Z", action: "set", title: "Nightly UI run", detail: null, setBy: "client" },
 			{ time: "2026-11-04T10:00:00.0000000Z", action: "cleared", title: null, detail: null, setBy: "npipe:LAB\\ann" },
+			{ time: "2026-11-04T11:00:00.0000000Z", action: "stage", stage: "Run tests 1/2", done: 8, total: 10, setBy: "client" },
+			{ time: "2026-11-04T12:00:00.0000000Z", action: "stage", stage: "Run tests 2/2", done: null, total: null, setBy: "client" },
 		];
-		service.json("GET", `/v1/fleets/${fleetName}/purpose`, 200, { purpose: null, history });
+		service.json("GET", `/v1/fleets/${fleetName}/purpose`, 200, { purpose: null, progress: null, history });
 
 		const shown = await client.fleets.purpose(fleetName);
 
 		assert.equal(shown.purpose, null);
-		assert.deepEqual(shown.history.map((entry) => entry.action), ["set", "cleared"]);
+		assert.equal(shown.progress, null);
+		assert.deepEqual(shown.history.map((entry) => entry.action), ["set", "cleared", "stage", "stage"]);
+		const [, , ended, endedWithoutCounts] = shown.history;
+		assert.ok(ended?.action === "stage");
+		assert.deepEqual([ended.stage, ended.done, ended.total], ["Run tests 1/2", 8, 10]);
+		assert.ok(endedWithoutCounts?.action === "stage");
+		assert.deepEqual([endedWithoutCounts.done, endedWithoutCounts.total], [null, null]);
 	});
 
 	it("purpose_OnAMachineWithoutOneOfItsOwn_NamesTheFleetAsTheSourceOfTheEffectivePurpose", async () => {
-		service.json("GET", "/v1/machines/lab-1/purpose", 200, { purpose: null, history: [], effective: stored, purposeSource: "fleet" });
+		service.json("GET", "/v1/machines/lab-1/purpose", 200, { purpose: null, progress: null, history: [], effective: stored, purposeSource: "fleet" });
 
 		const shown = await client.machines.purpose("lab-1");
 
@@ -141,7 +131,7 @@ describe("purposes", () => {
 	it("up_TitleWithALineBreak_IsRefusedBeforeAnythingIsSent", async () => {
 		for (const title of ["two\nlines", "two\rlines", "next\u0085line", "line\u2028separator", "paragraph\u2029separator"]) {
 			await assert.rejects(client.fleets.up(model, { purpose: title }), /one line/u);
-			await assert.rejects(client.machines.setPurpose("lab-1", title), /one line/u);
+			await assert.rejects(client.machines.update("lab-1", { purpose: title }), /one line/u);
 		}
 
 		assert.equal(service.requests.length, 0);
@@ -153,12 +143,12 @@ describe("purposes", () => {
 		assert.equal(service.requests.length, 0);
 	});
 
-	it("setPurpose_DetailOver64KiBInUtf8_IsRefusedButExactly64KiBIsSent", async () => {
-		service.json("PUT", "/v1/fleets/lab/purpose", 200, { purpose: stored });
+	it("update_DetailOver64KiBInUtf8_IsRefusedButExactly64KiBIsSent", async () => {
+		service.json("POST", "/v1/fleets/lab/update", 200, fleetSummary);
 		const twoBytesEach = "é".repeat(65536 / 2);
 
-		await client.fleets.setPurpose("lab", "Run", { detail: twoBytesEach });
-		await assert.rejects(client.fleets.setPurpose("lab", "Run", { detail: `${twoBytesEach}x` }), /65536 bytes/u);
+		await client.fleets.update("lab", { purpose: "Run", purposeDetail: twoBytesEach });
+		await assert.rejects(client.fleets.update("lab", { purpose: "Run", purposeDetail: `${twoBytesEach}x` }), /65536 bytes/u);
 
 		assert.equal(service.requests.length, 1);
 	});

@@ -1,9 +1,9 @@
 import type { Filters } from "../contract/common.js";
 import type { MachineDetail, MachineLogLine, MachineRestartResult, MachineSummary, MachinesResult } from "../contract/machines.js";
 import type { Operation } from "../contract/operations.js";
-import type { MachinePurpose, MachinePurposeResult } from "../contract/purposes.js";
-import { purposeBody } from "../purposes.js";
+import type { MachinePurpose } from "../contract/purposes.js";
 import { Routes } from "../routes.js";
+import { updateBody, type UpdateOptions } from "../updates.js";
 import { jsonBody, type ApiConnection } from "../transport/api-connection.js";
 import { QueryText } from "../transport/query-text.js";
 import type { OperationHandle, OperationsClient } from "./operations.js";
@@ -34,7 +34,7 @@ export function addLogOptions(query: QueryText, options: LogOptions): QueryText 
 }
 
 /**
- * The machine routes: list, inspect, start, stop, restart, read the log, and read, set and clear a machine's own purpose. A machine is made and removed with its fleet
+ * The machine routes: list, inspect, start, stop, restart, read the log, and read a machine's own purpose, and change a machine's purpose and progress. A machine is made and removed with its fleet
  * (`FleetsClient.up` and `FleetsClient.down`). Starting, stopping and restarting return an `OperationHandle`, because the service
  * does that work in the background.
  */
@@ -83,28 +83,21 @@ export class MachinesClient {
 	}
 
 	/**
-	 * Replaces a machine's own purpose, which overrides its fleet's for this machine only: `endia purpose set`.
+	 * Changes a machine: `endia update`. It replaces or clears the machine's own purpose, which overrides its fleet's for this machine
+	 * only, and reports the progress of its work, in one request; a value left out stays as it is. Clearing the purpose returns the
+	 * machine to its fleet's.
 	 *
 	 * @param name - The machine name or a unique prefix of its ID.
-	 * @param title - What the machine is being used for, in one line of 1 to 200 characters.
-	 * @param options - `detail` is Markdown notes of at most 65536 bytes in UTF-8; without it the detail stored before is cleared.
-	 * @returns The purpose now stored, which is also the machine's effective purpose.
-	 * @throws Error when the title has a line break or the detail is too long. Nothing is sent then.
+	 * @param options - What to change; at least one of `purpose`, `stage`, `workload` and `progress`. A machine of a fleet takes no
+	 * `stage`; its fleet holds it. A `workload` is accepted only in the same request as a `progress`.
+	 * @returns The machine as `list` gives it.
+	 * @throws Error as `updateBody` describes. Nothing is sent then.
+	 * @throws EastIndiaApiError with `INVALID_REQUEST` for a value the service refuses, or `PROGRESS_CONFLICT` when the workload would be held
+	 * on the machine's fleet and on its machines at once; `error.error.details.workloadOn` then names where it is held, `fleet` or `machines`.
 	 */
-	async setPurpose(name: string, title: string, options: { readonly detail?: string; readonly signal?: AbortSignal } = {}): Promise<MachinePurposeResult> {
-		const body = purposeBody(title, options.detail);
-		return await this.connection.change({ method: "PUT", path: Routes.machinePurpose(name), body: jsonBody(body), signal: options.signal });
-	}
-
-	/**
-	 * Removes a machine's own purpose, which returns the machine to its fleet's: `endia purpose clear`.
-	 *
-	 * @param name - The machine name or a unique prefix of its ID.
-	 * @param signal - Cancels the request.
-	 * @returns The machine's own purpose now stored, which is null, and its effective purpose, which is its fleet's or null.
-	 */
-	clearPurpose(name: string, signal?: AbortSignal): Promise<MachinePurposeResult> {
-		return this.connection.change({ method: "DELETE", path: Routes.machinePurpose(name), signal });
+	async update(name: string, options: UpdateOptions): Promise<MachineSummary> {
+		const body = updateBody(options);
+		return await this.connection.change({ method: "POST", path: Routes.machineUpdate(name), body: jsonBody(body), signal: options.signal });
 	}
 
 	/**

@@ -4,7 +4,7 @@ export const MaxPurposeDetailBytes = 65536;
 /** Carriage return, line feed, next line, line separator and paragraph separator: each ends a line in some reader. */
 const LineBreak = /[\r\n\u0085\u2028\u2029]/u;
 
-/** The JSON of a purpose a caller sets: the body of `PUT .../purpose` and the content of `purpose.json` in the archive of `compose up`. */
+/** The JSON of a purpose a caller sets: the `purpose` member of `POST .../update` and the content of `purpose.json` in the archive of `compose up`. */
 export interface PurposeBody {
 	readonly title: string;
 	/** Left out when the purpose has no detail. */
