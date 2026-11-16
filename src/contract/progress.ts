@@ -20,7 +20,7 @@ export type WorkloadHolder = "fleet" | "machines";
 export interface FleetProgress {
 	/** What the work is doing now, in the caller's words, or null. */
 	readonly stage: string | null;
-	/** The sum of the machines' progress, or null when no machine reports any. */
+	/** The sum of the counted machines' progress, or null when none reports any and the fleet has no total; a fleet with a total and no progress yet has done 0. */
 	readonly done: number | null;
 	/** The total work, or null when none is known: the fleet's workload, or the sum of its machines' workloads. */
 	readonly total: number | null;

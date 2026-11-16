@@ -91,6 +91,15 @@ describe("the live service", { skip: live ? false : "set EASTINDIA_LIVE=1 to run
 		assert.match(version.version, /^\d+\.\d+\.\d+/u);
 	});
 
+	it("systemState_FindsTheRunsReadyMachineAndFleetInOneSnapshot", async () => {
+		const state = await client.system.state();
+
+		assert.ok(state.version >= 1);
+		assert.equal(state.refreshIntervalMilliseconds, (await client.info()).config.stateRefreshMilliseconds);
+		assert.equal(state.machines.find((each) => each.name === machine)?.ready, true);
+		assert.ok(state.fleets.some((each) => each.name === fleet));
+	});
+
 	it("images_ListAndInspect_FindTheDevelopmentImage", async () => {
 		const listed = await client.images.list();
 		const development = listed.find((image) => image.repoTags.includes(baseImage));

@@ -56,7 +56,8 @@ const DefaultRequestRetryDelayMilliseconds = 1000;
  * - `fleets` brings Compose projects up and down; `machines` and `volumes` show and control what fleets made.
  * - `execs` runs programs in machines, and `archives` copies files into and out of them.
  * - `processes` waits for and stops the programs in a machine; `desktop` operates the windows of the signed-in user's programs.
- * - `operations` follows the long work the other groups start; `stats` and `system` read and reclaim the host's resources.
+ * - `operations` follows the long work the other groups start; `stats` and `system` read and reclaim the host's resources, and
+ *   `system` also reads the service's snapshot of every machine and fleet.
  * - `certificates` issues and revokes client certificates, on the named pipe only.
  *
  * Every call reports a failure as one of two errors. `EastIndiaApiError` means the service answered and refused, with the API's error
@@ -87,7 +88,7 @@ export class EastIndiaClient {
 	readonly desktop: DesktopClient;
 	/** The readings of the machines and of the host. */
 	readonly stats: StatsClient;
-	/** The disk space routes: df and prune. */
+	/** The system routes: df, prune, the service's snapshot of the system and the interval at which it is read. */
 	readonly system: SystemClient;
 	/** The client certificate routes, which the service answers on its named pipe only. */
 	readonly certificates: CertificatesClient;

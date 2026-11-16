@@ -8,6 +8,8 @@ export const Routes = {
 	hostStats: "/v1/host/stats",
 	systemDf: "/v1/system/df",
 	systemPrune: "/v1/system/prune",
+	systemState: "/v1/system/state",
+	systemStateRefresh: "/v1/system/state-refresh",
 	builderPrune: "/v1/builder/prune",
 	images: "/v1/images",
 	build: "/v1/images/build",

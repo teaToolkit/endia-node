@@ -1,4 +1,6 @@
 import type { Timestamp } from "./common.js";
+import type { FleetSummary } from "./fleets.js";
+import type { MachineSummary } from "./machines.js";
 
 /** The service's version, as `endia version` prints it. */
 export interface VersionInfo {
@@ -141,6 +143,8 @@ export interface HostConfigurationView {
 	readonly sshReadyTimeoutSeconds: number;
 	/** The `statsReadTimeoutSeconds` key in effect. */
 	readonly statsReadTimeoutSeconds: number;
+	/** The `stateRefreshMilliseconds` key in effect, which `system.setStateRefresh` can change while the service runs. */
+	readonly stateRefreshMilliseconds: number;
 }
 
 /** One entry of the `defaultAddressPools` key as `HostConfigurationView` writes it: a range of IPv4 addresses and the prefix length of the subnets cut from it. */
@@ -149,4 +153,33 @@ export interface AddressPoolView {
 	readonly base: string;
 	/** The prefix length of each subnet cut from the range, for example `24`. */
 	readonly size: number;
+}
+
+/**
+ * The service's latest snapshot of the system, as `GET /v1/system/state` answers it. The service reads every machine record, every
+ * fleet record and the power state of every Hyper-V virtual machine into one snapshot every `stateRefreshMilliseconds`, and the
+ * machine and fleet listings, inspect and `info` answer from that snapshot, so this answer agrees with each of them given from the
+ * same snapshot. A record change made before the request is in it.
+ */
+export interface SystemState {
+	/** The snapshot's number: 1 for the first the service published since it started, and one more for each after it. */
+	readonly version: number;
+	/** The time the snapshot's read began. */
+	readonly taken: Timestamp;
+	/** How long the snapshot's read took, in whole milliseconds. */
+	readonly readMilliseconds: number;
+	/** The interval between reads that was in effect when this one began, in milliseconds: `stateRefreshMilliseconds`. */
+	readonly refreshIntervalMilliseconds: number;
+	/** Whether Hyper-V was ready at the read, worded as `info` words it. */
+	readonly hyperV: HyperVStatus;
+	/** Every machine in every state, sorted by name, as `machines.list({ all: true })` lists them. */
+	readonly machines: readonly MachineSummary[];
+	/** Every fleet, sorted by name, as `fleets.list({ all: true })` lists them, counting its machines in every state. */
+	readonly fleets: readonly FleetSummary[];
+}
+
+/** The body and the answer of `PUT /v1/system/state-refresh`: the interval at which the service reads the system's state into its snapshot. */
+export interface StateRefreshSetting {
+	/** The interval in milliseconds, from 250 to 60000. */
+	readonly intervalMilliseconds: number;
 }
