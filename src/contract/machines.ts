@@ -128,13 +128,20 @@ export interface MachineDetail {
 
 /** One network card of a machine: the network and switch it is on, and the addresses it was given. */
 export interface MachineCardDetail {
-	/** The name of the fleet network the card is on, or `internet` for the card on the host's internet switch. */
+	/**
+	 * The name of the fleet network the card is on, `internet` for the card on the host's internet switch, or `licensing` for the
+	 * Licensing card: a card connected to no switch that carries the MAC address Windows activated its evaluation with, so that a
+	 * machine with internal networks only keeps its activation.
+	 */
 	readonly network: string;
-	/** The name of the Hyper-V switch the card is connected to. */
-	readonly switchName: string;
+	/** The name of the Hyper-V switch the card is connected to, or null for the Licensing card, which is connected to none. */
+	readonly switchName: string | null;
 	/** The card's MAC address. */
 	readonly macAddress: string;
-	/** The card's static IPv4 address on a fleet network, or null for the `internet` card, which takes its address by DHCP. */
+	/**
+	 * The card's static IPv4 address on a fleet network, or null for the `internet` card, which takes its address by DHCP, and for the
+	 * Licensing card, which has none.
+	 */
 	readonly ipv4Address: string | null;
 }
 
