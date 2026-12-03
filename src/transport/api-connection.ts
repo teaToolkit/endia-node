@@ -185,7 +185,9 @@ export class ApiConnection {
 	 *
 	 * @param path - The route, such as `/v1/execs/{id}/start`.
 	 * @param signal - Cancels the opening.
-	 * @returns The open WebSocket; the caller closes it.
+	 * @returns The open WebSocket, paused: the service may send its first messages in the same read as its upgrade answer, which
+	 * happens on a local socket, and a message with no listener is lost. The caller attaches its listeners, then calls `resume`,
+	 * and closes the WebSocket when done.
 	 * @throws EastIndiaApiError when the service refuses the upgrade, with the error its answer carries.
 	 * @throws EastIndiaConnectionError when no answer came.
 	 */
@@ -206,6 +208,7 @@ export class ApiConnection {
 
 			socket.once("open", () => {
 				settle();
+				socket.pause();
 				resolve(socket);
 			});
 			// A refused upgrade is answered like any other refusal, with the error as its body. The ws package hands that answer to this

@@ -1,5 +1,5 @@
 // The public surface of the endia package: the client, its route groups and options, the errors, and the API's records.
-export { EastIndiaClient, type ClientOptions } from "./eastindia-client.js";
+export { EastIndiaClient, LocalMachine, type ClientOptions, type LocalClientOptions } from "./eastindia-client.js";
 export { EastIndiaApiError, EastIndiaConnectionError, MachineFailedError, type ConnectionFailure } from "./errors.js";
 export { readTlsFolder } from "./environment.js";
 export { resolveComposeModel, type ComposeProjectOptions, type ResolvedComposeModel } from "./compose-model.js";

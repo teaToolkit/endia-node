@@ -51,6 +51,22 @@ const client = new EastIndiaClient({
 const local = new EastIndiaClient({ host: "npipe:////./pipe/eastindia_engine" });   // Windows only; no certificate
 ```
 
+### Connect from inside a machine
+
+Each machine runs a guest service, which answers the API's routes on the named pipe `\\.\pipe\eastindia_guest` as plain HTTP/1.1 without TLS, for one machine named `local`. `EastIndiaClient.local(options?)` connects to it:
+
+```js
+import { EastIndiaClient, LocalMachine } from "endia";
+
+const client = EastIndiaClient.local();                          // the pipe eastindia_guest
+const other = EastIndiaClient.local({ pipe: "eastindia_guest_2", requestRetries: 0 });
+await client.archives.copyOut(LocalMachine, "C:/logs/.", "./logs");
+```
+
+`options.pipe` is the pipe's name without the `\\.\pipe\` prefix. An empty name, or one that holds `/` or `\`, throws `Error`. `options` also takes `requestTimeoutMilliseconds`, `requestRetries` and `requestRetryDelayMilliseconds`. `LocalMachine` is the string `"local"`; every route that names a machine takes it. `new EastIndiaClient({ host: "npipe:////./pipe/eastindia_guest" })` is the same connection.
+
+LocalSystem and members of the local Administrators group may call the guest service; anyone else gets `EastIndiaApiError` with `status` 403 and `code` `"PERMISSION_DENIED"`. Images, fleets, volumes, and starting, stopping or restarting the machine answer `ACTION_UNSUPPORTED`. Ordinary requests, streamed archives and the WebSocket of an attached exec all work through the pipe. When the pipe does not exist, because the guest service is not installed or not running, the call throws `EastIndiaConnectionError` with `failure` set to `"unreachable"`. When Windows refuses to open the pipe, `failure` is `"pipeRefused"`.
+
 The constructor also takes `requestTimeoutMilliseconds`, `requestRetries` and `requestRetryDelayMilliseconds` (see Reference). Every method takes an optional `AbortSignal`, either as its last argument or as `signal` in its options.
 
 ### Build an image
@@ -262,7 +278,7 @@ catch (error) {
 * **Times.** Times stay RFC 3339 strings with seven fractional digits, such as `2026-10-05T14:03:22.1234567Z`. A JavaScript `Date` keeps only milliseconds, while the process routes compare a `started` value to the seventh digit. The client therefore keeps each time as the text the service wrote, and the caller sends a `started` value back as it was read.
 * **Build contexts.** Without a recipe named, a build reads `Endiafile` in the context folder when it exists, and `Dockerfile` otherwise. The ignore file lists the files a build leaves out of the archive it sends. It is the first that exists of `<recipe file name>.endiaignore` and `<recipe file name>.dockerignore` beside the recipe, and then `.endiaignore` and `.dockerignore` at the root of the context. A fleet's build contexts follow the same rules. Patterns are cleaned and anchored at the root; `*` and `?` stop at `/`, `**` spans folders, `[...]` is a character class, `!` re-includes, and a later line overrides an earlier one. The recipe and the ignore file are always sent, and a link is archived as a link. A recipe outside the folder is added at the archive's root as `.dockerfile.` followed by 16 random hexadecimal digits. When the ignore file has a `!` line, the client also looks inside each folder the file leaves out, so that a file the `!` line re-includes is sent.
 * **Fleet archive.** `fleets.up` sends one tar archive: `compose.json`, the resolved model as given; `contexts/<service>/`, the build context of each selected service that has `build`; and `binds/<service>/<index>`, the source of each bind mount, by the index of its entry in the service's `volumes`. When a purpose is given the archive also holds `purpose.json`, the title and detail. The service accepts only files and folders in this archive, so a link is sent as what it points at; a link to a folder inside a build context arrives as an empty folder. The fleet's name is the model's `name`.
-* **Named pipe.** On Windows the client opens `\\.\pipe\<name>` through `node:http`. The tests exercise the same code through a Unix socket.
+* **Named pipe.** On Windows the client opens `\\.\pipe\<name>` through `node:http`, and the exec WebSocket through `node:net`. The tests exercise the same code through a Unix socket. Over a pipe the service may send an exec's first output in the same read as its upgrade answer, so the client holds the WebSocket paused until the exec's session is attached.
 * **Packages.** `ws` 8.22.1 (MIT) carries the exec WebSocket with the same certificate files as every request. `tar` 7.5.22 (BlueOak-1.0.0) writes and extracts the tar archives. The ignore-file matcher is the package's own, because no package implements Docker's rules. Development only: `typescript` 6.0.3 (Apache-2.0), `eslint` 10.14.0, `typescript-eslint` 8.72.1, `@eslint/js` 10.0.1, `@types/node` 20.19.43 and `@types/ws` 8.18.2 (all MIT).
 * **Version.** The package has its own version, `version` in `package.json`, separate from the EastIndia service's. Multi-stage builds (`target`, `stages`) and `pruneBuildCache` need EastIndia 0.16.82 or later.
 * **Tests.** `npm ci` installs the locked packages. `npm test` type-checks, runs ESLint with every warning an error, and runs the unit tests and the integration tests against a fake service. `EASTINDIA_LIVE=1 EASTINDIA_CLI=<path of endia> npm run test:live` runs the live tests against the CLI's current context; they name everything they create `sdk-node-` and remove it afterwards.

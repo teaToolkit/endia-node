@@ -76,10 +76,14 @@ export class FakeService {
 		return service;
 	}
 
-	/** Starts a fake service over plain HTTP on a Unix socket, the client's path for the named pipe. */
-	static async overSocket(): Promise<FakeService> {
+	/**
+	 * Starts a fake service over plain HTTP on a Unix socket, the client's path for the named pipe.
+	 *
+	 * @param socketPath - Where to listen; a new file in the temporary folder when undefined.
+	 */
+	static async overSocket(socketPath?: string): Promise<FakeService> {
 		const service = new FakeService(http.createServer());
-		service.socketPath = path.join(tmpdir(), `eastindia-client-test-${String(process.pid)}-${String(Date.now())}.sock`);
+		service.socketPath = socketPath ?? path.join(tmpdir(), `eastindia-client-test-${String(process.pid)}-${String(Date.now())}.sock`);
 		await new Promise<void>((resolve) => service.server.listen(service.socketPath, resolve));
 		return service;
 	}

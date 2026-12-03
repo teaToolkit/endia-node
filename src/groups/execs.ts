@@ -110,7 +110,9 @@ export class ExecsClient {
 	 */
 	async attach(id: string, shape: { readonly tty: boolean; readonly attachStdin: boolean }, signal?: AbortSignal): Promise<ExecSession> {
 		const socket = await this.connection.openWebSocket(Routes.execStart(id), signal);
-		return new ExecSession(id, socket, shape, this);
+		const session = new ExecSession(id, socket, shape, this);
+		socket.resume();
+		return session;
 	}
 
 	/**

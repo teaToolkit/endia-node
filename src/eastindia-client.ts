@@ -41,6 +41,18 @@ export interface ClientOptions {
 	readonly requestRetryDelayMilliseconds?: number;
 }
 
+/** The machine name under which a guest service answers the API for the machine it runs in. */
+export const LocalMachine = "local";
+
+/** The options of `EastIndiaClient.local`: which pipe to open, and the patience of the connection. */
+export interface LocalClientOptions extends Pick<ClientOptions, "requestTimeoutMilliseconds" | "requestRetries" | "requestRetryDelayMilliseconds"> {
+	/** The guest service's named pipe, without the `\\.\pipe\` prefix; `eastindia_guest` when undefined. It holds no `/` or `\`. */
+	readonly pipe?: string;
+}
+
+/** The name of the pipe on which a machine's guest service listens. */
+const DefaultGuestPipe = "eastindia_guest";
+
 /** The time allowed for one request when the options give none: the CLI's own. */
 const DefaultRequestTimeoutMilliseconds = 100_000;
 
@@ -138,6 +150,29 @@ export class EastIndiaClient {
 			requestRetries: chosen.requestRetries,
 			requestRetryDelayMilliseconds: chosen.requestRetryDelayMilliseconds,
 		});
+	}
+
+	/**
+	 * Creates a client for the machine this program runs in, through the named pipe of the guest service that runs there. The guest
+	 * service speaks the API's routes as plain HTTP/1.1 for the one machine `LocalMachine`, so a program in a machine can drive it
+	 * with the same route groups. Only LocalSystem and members of the local Administrators group may call it; the service answers
+	 * 403 `PERMISSION_DENIED` to anyone else. Routes the machine cannot serve for itself (images, fleets, volumes, and starting,
+	 * stopping or restarting a machine) answer `ACTION_UNSUPPORTED`. No request is sent until a route is called.
+	 *
+	 * A pipe that does not exist, because the guest service is not installed or not running, is an `EastIndiaConnectionError` whose
+	 * `failure` is `unreachable`; a pipe Windows refuses to open for the account is `pipeRefused`.
+	 *
+	 * @param options - The pipe's name and the retries.
+	 * @returns The client.
+	 * @throws Error when the pipe's name is empty or holds `/` or `\`.
+	 */
+	static local(options: LocalClientOptions = {}): EastIndiaClient {
+		const { pipe = DefaultGuestPipe, ...patience } = options;
+		if (pipe === "" || /[/\\]/u.test(pipe)) {
+			throw new Error(`The pipe name must be a name without '/' or '\\'; found '${pipe}'.`);
+		}
+
+		return new EastIndiaClient({ host: `npipe:////./pipe/${pipe}`, ...patience });
 	}
 
 	/**

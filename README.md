@@ -33,3 +33,18 @@ console.log(tools.stages?.map((stage) => [stage.name, stage.cacheHit]));
 
 client.close();
 ```
+
+## Inside a machine
+
+A program that runs inside a machine can drive that machine through the guest service installed there. `EastIndiaClient.local` opens the guest service's named pipe, `\\.\pipe\eastindia_guest`, and needs no certificate. The service names its one machine `local`, and the package exports that name as `LocalMachine`.
+
+```js
+import { EastIndiaClient, LocalMachine } from "endia";
+
+const client = EastIndiaClient.local();
+const result = await client.execs.run(LocalMachine, { cmd: ["whoami"] });
+console.log(result.stdout);
+client.close();
+```
+
+Only LocalSystem and members of the local Administrators group may call the guest service; anyone else gets 403 `PERMISSION_DENIED`. The machine cannot build images, bring fleets up or down, manage volumes, or start, stop or restart itself, so those routes answer `ACTION_UNSUPPORTED`. When the guest service is not installed or not running, the call throws `EastIndiaConnectionError` with `failure` `unreachable`.

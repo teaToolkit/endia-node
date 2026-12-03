@@ -107,7 +107,7 @@ export class EastIndiaConnectionError extends Error {
 			case "serverNotTrusted":
 				return `The server at ${address} did not present a certificate from the EastIndia authority in ca.pem.`;
 			case "pipeRefused":
-				return `Windows refused access to the EastIndia service at ${address}: add your account to the eastindia-users group, then sign out and in again.`;
+				return `Windows refused access to the EastIndia service at ${address}: the engine pipe is for members of the eastindia-users group (sign out and in again after joining), and the guest pipe is for LocalSystem and local administrators.`;
 			case "timedOut":
 				return `The EastIndia service at ${address} did not answer within the client's request time limit.`;
 			case "unreachable":
